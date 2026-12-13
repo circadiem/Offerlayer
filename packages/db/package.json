@@ -9,17 +9,17 @@
     "seed": "tsx src/seed.ts"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.5.4",
     "@offerlayer/schema": "workspace:*",
     "@offerlayer/token": "workspace:*",
-    "drizzle-orm": "^0.45.2",
+    "drizzle-orm": "^0.45.4",
     "nanoid": "^5.1.5",
-    "zod": "^4.4.0",
-    "@electric-sql/pglite": "^0.5.4",
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
-    "tsx": "^4.20.5",
     "@types/pg": "^8.11.10",
-    "drizzle-kit": "^0.31.11"
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.20.5"
   }
 }
