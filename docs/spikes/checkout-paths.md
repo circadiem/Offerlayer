@@ -61,7 +61,7 @@ agent orders. That leaves Offerlayer's value as:
    offer, net of refunds.
 5. **Disclosure**: a standard, machine-readable disclosure agents must show.
 
-**Flag for Maximilian:** if Shopify adds channel-scoped discounts for agentic
+**Flag for the maintainer:** if Shopify adds channel-scoped discounts for agentic
 storefronts, (1) weakens for single-channel merchants. Points 2–5 remain.
 
 ## Live test plan

@@ -11,6 +11,13 @@ agent can get the price. What Offerlayer guarantees is that codes are
 single-use, tied to one cart, short-lived, budget-capped, and never published
 as a reusable coupon.
 
+## Status
+
+Preview, **v0.3.0**. Demo mode works end to end locally (`pnpm demo*`). Live
+Shopify and agentic checkout has not been verified on a real store. Not for
+production use until the deploy checklist (`docs/SECRETS.md`,
+`docs/DATABASE.md`) is complete.
+
 ## How it fits together
 
 ```mermaid
@@ -36,19 +43,32 @@ flowchart LR
 
 ## Run it locally
 
-Requirements: Node 22 and pnpm 10 (`corepack enable`).
+Requirements: Node 22 (see `.nvmrc`) and pnpm 10 (`corepack enable`).
 
 ```bash
+corepack enable
 pnpm install
 cp .env.example .env
-# set OFFERLAYER_DEMO=1 in .env: public demo keys, an embedded database, demo data
-pnpm api        # API on http://127.0.0.1:8787
-pnpm dev        # site on http://127.0.0.1:8080, proxying API paths to :8787
+# enable demo mode in .env (public demo keys, embedded PGlite database, demo data)
+sed -i.bak 's/^OFFERLAYER_DEMO=$/OFFERLAYER_DEMO=1/' .env && rm -f .env.bak
+
+pnpm api        # terminal 1: API on http://127.0.0.1:8787
+pnpm dev        # terminal 2: site on http://127.0.0.1:8080, proxying API paths to :8787
+pnpm demo       # terminal 3 (or standalone): end-to-end shopper demo
 ```
 
 Demo mode uses PGlite, an embedded Postgres, stored in `./data/pglite`. Set
 `DATABASE_URL=memory:` for a throwaway database, or a `postgres://` URL to use
 a real one.
+
+### Demo-only behavior
+
+Setting `OFFERLAYER_DEMO=1` enables public demo seed keys
+(`agt_live_demo_v0_offerlayer_seed`, `agt_sell_demo_v0_offerlayer_seed`, etc.),
+demo data seeding, and simulation routes (`/v1/simulate/*`,
+`/v1/internal/seed`, `/auth/demo-complete`). Production hosts (without
+`OFFERLAYER_DEMO=1`) refuse to boot with any demo seed value and return `404`
+for every demo and simulation route.
 
 End-to-end demos, each with its own in-memory database:
 
@@ -123,3 +143,11 @@ cannot run the embedded database.
 - Every public offer carries a `disclosure` that agents must show before payment.
 - A key has one role: shopper (`agt_live_…`) or seller (`agt_sell_…`).
 - Never commit secrets or print real keys in docs, UI, or logs.
+
+## Security
+
+See [SECURITY.md](./SECURITY.md) for how to report a vulnerability privately.
+
+## License
+
+License: MIT — see [LICENSE](./LICENSE).
