@@ -134,6 +134,7 @@ cannot run the embedded database.
 - `docs/SECRETS.md`: secrets and rotation
 - `docs/SHOPIFY.md`: Shopify Partner app setup
 - `docs/ACCEPTANCE.md`: what must be true before a release
+- `docs/ACCEPTANCE_V03.md`: v0.3 checkout-attach acceptance coverage (automated vs live-shop pending)
 - `docs/integrations/`: notes for specific agent platforms
 - `archive/`: superseded prototype briefs, kept for history
 
