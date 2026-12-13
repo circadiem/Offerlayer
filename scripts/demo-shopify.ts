@@ -146,6 +146,7 @@ async function main(): Promise<void> {
       headers: {
         "content-type": "application/json",
         "x-shopify-topic": "orders/paid",
+        "x-shopify-shop-domain": SHOP,
         "x-shopify-hmac-sha256": hmac,
       },
       body: paid,
@@ -177,6 +178,7 @@ async function main(): Promise<void> {
       headers: {
         "content-type": "application/json",
         "x-shopify-topic": "refunds/create",
+        "x-shopify-shop-domain": SHOP,
         "x-shopify-hmac-sha256": refundHmac,
       },
       body: refund,

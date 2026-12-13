@@ -72,6 +72,7 @@ async function main(): Promise<void> {
       headers: {
         "content-type": "application/json",
         "x-shopify-topic": "orders/paid",
+        "x-shopify-shop-domain": "demo-towels.myshopify.com",
         "x-shopify-hmac-sha256": hmacNote,
       },
       body: paidNote,
@@ -98,6 +99,7 @@ async function main(): Promise<void> {
       headers: {
         "content-type": "application/json",
         "x-shopify-topic": "orders/paid",
+        "x-shopify-shop-domain": "demo-towels.myshopify.com",
         "x-shopify-hmac-sha256": hmacLand,
       },
       body: paidLand,
