@@ -54,11 +54,21 @@ Using a key for the other role returns `403 ROLE_MISMATCH`.
 4. `POST /v1/checkouts` `{"offer_id": "…", "principal_ref": "<stable shopper id or email>"}`
    with the shopper key. `principal_ref` is hashed on our side and lets the
    merchant's per-shopper limits work; without it, stricter anonymous limits apply.
-5. Send the shopper to `checkout.permalink`. It is a cart link carrying the
-   single-use discount code and the `agent_ref` attribute. If your checkout
-   tool takes cart attributes instead of a URL, pass `checkout.agentic.attributes`
-   and `checkout.agentic.note`.
+5. Prefer the native agentic / Shop Pay checkout when your platform supports
+   passing cart fields: forward `checkout.agentic.line_items` (when present),
+   `checkout.agentic.attributes`, `checkout.agentic.note`, and
+   `checkout.agentic.utm` into that checkout instead of opening a second unpaid
+   browser cart. If your checkout tool only takes a URL, send the shopper to
+   `checkout.permalink` (a cart link carrying the single-use discount code,
+   `attributes[agent_ref]`, `utm_*`, and `payment=shop_pay` on
+   `*.myshopify.com` shops).
 6. `GET /v1/conversions/{token}` to see what happened.
+
+> **Preview status (v0.3.0):** Checkout-attach handoff (`checkout.permalink`
+> and `checkout.agentic`) and webhook attribution are implemented and covered
+> by automated tests (`docs/ACCEPTANCE_V03.md`), but live verification on a
+> real Shopify dev store and Muse × Shop Pay checkout is still pending
+> (`docs/spikes/checkout-paths.md`).
 
 Checkouts expire after 30 minutes. Limits per key and per offer return
 `429` with `retry_after_seconds`.

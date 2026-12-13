@@ -924,6 +924,8 @@ describe("Phase 2 platform: discount scope, stacking, API version", () => {
     expect(SHOPIFY_API_VERSION).toBe("2026-10");
     const input = shopify.calls[0].variables.basicCodeDiscount as Record<string, unknown>;
     expect(input.combinesWith).toEqual({ orderDiscounts: false, productDiscounts: false, shippingDiscounts: false });
+    expect(input.context).toEqual({ all: "ALL" });
+    expect(input.customerSelection).toBeUndefined();
     expect(input.customerGets).toMatchObject({
       items: { products: { productsToAdd: ["gid://shopify/Product/1001"] } },
     });

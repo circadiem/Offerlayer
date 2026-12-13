@@ -391,8 +391,7 @@ export async function createCheckoutDiscount(args: {
           usageLimit: 1,
           appliesOncePerCustomer: true,
           combinesWith: args.combinesWith ?? NO_COMBINING,
-          // Deprecated in favor of `context`, still accepted; VERIFY on the next bump.
-          customerSelection: { all: true },
+          context: { all: "ALL" },
           customerGets: {
             value: { percentage: percent / 100 },
             items,

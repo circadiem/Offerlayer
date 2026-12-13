@@ -28,6 +28,15 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - name: Demo smoke checks
+        env:
+          OFFERLAYER_DEMO: "1"
+        run: |
+          pnpm demo
+          pnpm demo:seller
+          pnpm demo:mandate
+          pnpm demo:shopify
+          pnpm demo:agentic
 
   audit:
     name: Production dependency audit

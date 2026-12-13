@@ -1,6 +1,8 @@
+import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { SEED_OFFER } from "@offerlayer/db";
+import { loadEnv, openTestDatabase, SEED_OFFER, seedDatabase } from "@offerlayer/db";
 import type { Offer } from "@offerlayer/schema";
+import { createApp } from "./app.ts";
 import {
   buildCheckoutHandoff,
   buildPermalink,
@@ -63,6 +65,18 @@ describe("checkout attach v0.3", () => {
     expect(url).not.toContain("discount=");
   });
 
+  it("non-myshopify shops omit payment=shop_pay", async () => {
+    const url = buildPermalink({
+      template: "https://merchant.example.com/cart/9002001:1?attributes[agent_ref]={token}",
+      token: TOKEN,
+      offerId: seed.id,
+      shopDomain: "merchant.example.com",
+    });
+    expect(url).toContain(`attributes[agent_ref]=${TOKEN}`);
+    expect(url).toContain("utm_source=offerlayer");
+    expect(url).not.toContain("payment=shop_pay");
+  });
+
   it("a one-time code is on that checkout only", async () => {
     const url = buildPermalink({
       template: seed.checkout.tracked_url_template,
@@ -111,6 +125,30 @@ describe("checkout attach v0.3", () => {
     expect(handoff.agentic.warning).toBeUndefined();
     expect(handoff.permalink).toContain("9002001:1");
   });
+
+  it("distinct cart numeric id handoff resolves line_items without warning", async () => {
+    const offer: Offer = {
+      ...seed,
+      merchant: { ...seed.merchant, shop_domain: "towels-dev.myshopify.com" },
+      selector: { ...seed.selector, ids: ["gid://shopify/Product/9001001"] },
+      checkout: {
+        ucp: true,
+        tracked_url_template:
+          "https://towels-dev.myshopify.com/cart/9002001:1?attributes[agent_ref]={token}",
+      },
+    };
+    const handoff = buildCheckoutHandoff({ offer, token: TOKEN });
+    expect(handoff.agentic.line_items).toEqual([
+      { quantity: 1, item: { id: "gid://shopify/ProductVariant/9002001" } },
+    ]);
+    expect(handoff.agentic.warning).toBeUndefined();
+    expect(handoff.agentic.utm).toEqual({
+      utm_source: "offerlayer",
+      utm_medium: "agentic_commerce",
+      utm_campaign: seed.id,
+      utm_content: TOKEN,
+    });
+  });
 });
 
 describe("webhook token extract v0.3", () => {
@@ -154,5 +192,67 @@ describe("webhook token extract v0.3", () => {
         note_attributes: [{ name: "offerlayer_offer", value: "off_towel_organic_set" }],
       }),
     ).toBeNull();
+  });
+
+  it("orders/cancelled during hold claws back conversion", async () => {
+    const env = loadEnv({ DATABASE_URL: "memory:", OFFERLAYER_DEMO: "1" });
+    const handle = await openTestDatabase(env);
+    try {
+      const keys = await seedDatabase(handle);
+      const app = createApp(handle);
+      const checkoutRes = await app.request("/v1/checkouts", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${keys.demoAgentKey}`,
+        },
+        body: JSON.stringify({ offer_id: "off_towel_organic_set" }),
+      });
+      const checkoutBody = (await checkoutRes.json()) as { token: string };
+
+      const sign = (raw: string) =>
+        createHmac("sha256", env.shopifyApiSecret).update(raw, "utf8").digest("base64");
+
+      const paidRaw = JSON.stringify({
+        id: 9407,
+        total_price: "32.00",
+        currency: "USD",
+        note_attributes: [{ name: "agent_ref", value: checkoutBody.token }],
+      });
+      const paidRes = await app.request("/v1/webhooks/shopify", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-shopify-topic": "orders/paid",
+          "x-shopify-shop-domain": "demo-towels.myshopify.com",
+          "x-shopify-hmac-sha256": sign(paidRaw),
+        },
+        body: paidRaw,
+      });
+      expect(((await paidRes.json()) as { conversion: { status: string } }).conversion.status).toBe(
+        "pending_hold",
+      );
+
+      const cancelRaw = JSON.stringify({
+        id: 9407,
+        note_attributes: [{ name: "agent_ref", value: checkoutBody.token }],
+      });
+      const cancelRes = await app.request("/v1/webhooks/shopify", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-shopify-topic": "orders/cancelled",
+          "x-shopify-shop-domain": "demo-towels.myshopify.com",
+          "x-shopify-hmac-sha256": sign(cancelRaw),
+        },
+        body: cancelRaw,
+      });
+      expect(cancelRes.status).toBe(200);
+      expect(((await cancelRes.json()) as { conversion: { status: string } }).conversion.status).toBe(
+        "clawed_back",
+      );
+    } finally {
+      await handle.close();
+    }
   });
 });
