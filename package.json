@@ -1,8 +1,14 @@
 {
   "name": "offerlayer",
+  "description": "Purchase-offer protocol for shopper and seller agents",
+  "license": "MIT",
+  "repository": "github:circadiem/Offerlayer",
   "private": true,
   "sideEffects": false,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "packageManager": "pnpm@10.15.1",
   "pnpm": {
     "onlyBuiltDependencies": [
